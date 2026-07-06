@@ -1,0 +1,70 @@
+{
+  "name": "finlatics-ai-resume-roaster",
+  "version": "1.0.0",
+  "description": "Enterprise-grade AI Resume Roaster with Document RAG, Security & Compliance",
+  "private": true,
+  "engines": {
+    "node": ">=18.18.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "type-check": "tsc --noEmit",
+    "postinstall": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "db:generate": "prisma generate",
+    "db:seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "next": "^14.2.35",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "next-auth": "4.24.7",
+    "@next-auth/prisma-adapter": "^1.0.7",
+    "prisma": "^5.19.1",
+    "@prisma/client": "^5.19.1",
+    "@anthropic-ai/sdk": "^0.27.3",
+    "openai": "^4.56.0",
+    "pg": "^8.11.0",
+    "pgvector": "^0.1.8",
+    "pdfjs-dist": "^4.0.0",
+    "pdf-parse": "^1.1.1",
+    "uuid": "^9.0.0",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "axios": "^1.7.4",
+    "zod": "^3.22.0",
+    "framer-motion": "^10.16.0",
+    "lucide-react": "^0.294.0",
+    "@hookform/resolvers": "^3.3.0",
+    "react-hook-form": "^7.48.0",
+    "clsx": "^2.0.0",
+    "tailwindcss": "^3.3.0",
+    "chart.js": "^4.4.0",
+    "react-chartjs-2": "^5.2.0",
+    "js-cookie": "^3.0.0",
+    "winston": "^3.11.0",
+    "crypto-js": "^4.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.0",
+    "@types/node": "^20.8.0",
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.2",
+    "postcss": "^8.4.31",
+    "autoprefixer": "^10.4.16",
+    "eslint": "^8.50.0",
+    "eslint-config-next": "^14.0.0",
+    "ts-node": "^10.9.2",
+    "@types/uuid": "^9.0.7"
+  },
+  "prisma": {
+    "seed": "ts-node --compiler-options {\"module\":\"CommonJS\"} prisma/seed.ts"
+  }
+}

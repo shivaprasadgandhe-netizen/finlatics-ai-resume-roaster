@@ -1,0 +1,250 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique @db.VarChar(255)
+  name                  String    @db.VarChar(255)
+  password              String    @db.VarChar(255)
+  avatar                String?
+  bio                   String?
+  department            String?   @db.VarChar(100)
+  role                  String    @default("user") @db.VarChar(50)
+  emailVerified         DateTime?
+  twoFactorEnabled      Boolean   @default(false)
+  twoFactorSecret       String?
+  lastLogin             DateTime?
+  loginAttempts         Int       @default(0)
+  lockedUntil           DateTime?
+  encryptionKey         String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  deletedAt             DateTime?
+
+  documents             Document[]
+  chats                 Chat[]
+  auditLogs             AuditLog[]
+  sessions              Session[]
+  apiKeys               ApiKey[]
+  accounts              Account[]
+
+  @@index([email])
+  @@index([role])
+}
+
+// Required by @next-auth/prisma-adapter to support OAuth providers (Google, etc.)
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+// Required by @next-auth/prisma-adapter for email verification / passwordless flows
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Session {
+  id            String    @id @default(cuid())
+  sessionToken  String    @unique
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires       DateTime
+  ipAddress     String?
+  userAgent     String?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+  @@index([sessionToken])
+}
+
+model ApiKey {
+  id            String    @id @default(cuid())
+  userId        String
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key           String    @unique @db.VarChar(255)
+  hashedKey     String    @unique
+  name          String    @db.VarChar(100)
+  lastUsed      DateTime?
+  expiresAt     DateTime?
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([hashedKey])
+}
+
+model Document {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  originalName      String    @db.VarChar(255)
+  storageKey        String    @unique @db.VarChar(500)
+  fileSize          Int
+  pageCount         Int
+  mimeType          String    @db.VarChar(50)
+  hash              String    @unique @db.VarChar(64)
+  virusScanned      Boolean   @default(false)
+  virusClean        Boolean   @default(true)
+  encrypted         Boolean   @default(true)
+  encryptionAlgo    String    @default("AES-256-GCM") @db.VarChar(50)
+  extractedText     String?   @db.Text
+  metadata          Json?
+  processingStatus  String    @default("pending") @db.VarChar(50)
+  errorMessage      String?   @db.Text
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime?
+
+  embeddings        DocumentEmbedding[]
+  chunks            DocumentChunk[]
+  chats             Chat[]
+
+  @@index([userId])
+  @@index([hash])
+  @@index([processingStatus])
+  @@index([createdAt])
+}
+
+model DocumentChunk {
+  id                String    @id @default(cuid())
+  documentId        String
+  document          Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkIndex        Int
+  content           String    @db.Text
+  tokens            Int
+  startPage         Int?
+  endPage           Int?
+  metadata          Json?
+  createdAt         DateTime  @default(now())
+
+  embeddings        DocumentEmbedding[]
+
+  @@unique([documentId, chunkIndex])
+  @@index([documentId])
+}
+
+model DocumentEmbedding {
+  id                String    @id @default(cuid())
+  documentId        String
+  document          Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  chunkId           String
+  chunk             DocumentChunk @relation(fields: [chunkId], references: [id], onDelete: Cascade)
+  embedding         String    @db.VarChar(10000)
+  model             String    @db.VarChar(50)
+  tokens            Int
+  createdAt         DateTime  @default(now())
+
+  @@unique([chunkId])
+  @@index([documentId])
+}
+
+model Chat {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId        String
+  document          Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  title             String    @db.VarChar(255)
+  isPublic          Boolean   @default(false)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  messages          Message[]
+
+  @@index([userId])
+  @@index([documentId])
+  @@index([createdAt])
+}
+
+model Message {
+  id                String    @id @default(cuid())
+  chatId            String
+  chat              Chat      @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  role              String    @db.VarChar(20)
+  content           String    @db.Text
+  sourceCitations   Json?
+  tokens            Int       @default(0)
+  model             String    @db.VarChar(50)
+  createdAt         DateTime  @default(now())
+
+  @@index([chatId])
+}
+
+model AuditLog {
+  id                String    @id @default(cuid())
+  userId            String
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action            String    @db.VarChar(100)
+  resource          String    @db.VarChar(100)
+  resourceId        String    @db.VarChar(255)
+  status            String    @db.VarChar(50)
+  ipAddress         String    @db.VarChar(45)
+  userAgent         String?   @db.Text
+  details           Json?
+  changesBefore     Json?
+  changesAfter      Json?
+  createdAt         DateTime  @default(now())
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([resourceId])
+}
+
+model RateLimitRecord {
+  id                String    @id @default(cuid())
+  identifier        String    @db.VarChar(255)
+  count             Int       @default(1)
+  resetAt           DateTime
+  createdAt         DateTime  @default(now())
+
+  @@unique([identifier, resetAt])
+}
+
+model DataEncryptionKey {
+  id                String    @id @default(cuid())
+  userId            String
+  encryptedKey      String    @db.Text
+  algorithm         String    @db.VarChar(50)
+  keyVersion        Int       @default(1)
+  rotatedAt         DateTime  @default(now())
+  nextRotationDate  DateTime
+
+  @@unique([userId])
+}
+
+model SystemLog {
+  id                String    @id @default(cuid())
+  level             String    @db.VarChar(20)
+  message           String    @db.Text
+  context           Json?
+  timestamp         DateTime  @default(now())
+
+  @@index([level])
+  @@index([timestamp])
+}
